@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inbox2interview"
+version = "0.1.0"
+description = "A Caspian-powered placement notice agent that turns email evidence into Telegram action."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Inbox2Interview contributors" }]
+dependencies = [
+  "caspian-sdk>=0.4.1,<1",
+  "httpx>=0.28,<1",
+  "pydantic>=2.11,<3",
+  "pypdf>=5.7,<7",
+  "python-dotenv>=1.1,<2",
+  "sqlalchemy>=2.0,<3",
+  "psycopg[binary]>=3.2,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "mypy>=1.16,<2",
+  "pytest>=8.4,<9",
+  "pytest-cov>=6.2,<8",
+  "ruff>=0.12,<1",
+]
+
+[project.scripts]
+inbox2interview = "inbox2interview.main:main"
+inbox2interview-demo = "inbox2interview.demo:main"
+inbox2interview-usage = "inbox2interview.usage_report:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inbox2interview"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["inbox2interview"]
+
+[[tool.mypy.overrides]]
+module = ["caspian_sdk", "caspian_sdk.*"]
+ignore_missing_imports = true
