@@ -25,7 +25,7 @@ OUTBOUND → telegram:student
 Northstar Labs — Graduate Software Engineer
 Eligibility: Matches your known profile
 
-BUTTON RESULT
+OUTBOUND → telegram:student
 Tracking Northstar Labs — Graduate Software Engineer. 2 reminder(s) scheduled.
 
 OUTBOUND → telegram:student
@@ -38,4 +38,3 @@ Demo complete: email evidence → Telegram action → proactive reminder → ema
 ```
 
 The code is randomized and intentionally redacted from this committed transcript.
-

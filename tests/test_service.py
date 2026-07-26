@@ -179,7 +179,8 @@ def test_ambiguous_deadline_requires_confirmation(repository: Repository) -> Non
     track = next(button for button in buttons if button["label"] == "Track")
     interaction = FakeInteraction("telegram:student", track["value"])
     service.handle_interaction(interaction)
-    assert "Confirm" in interaction.replies[-1]["text"]
+    assert "Confirm" in client.sent[-1]["text"]
+    assert interaction.replies == []
 
 
 def test_button_track_and_retryable_proactive_delivery(repository: Repository) -> None:
@@ -194,7 +195,9 @@ def test_button_track_and_retryable_proactive_delivery(repository: Repository) -
     )
     interaction = FakeInteraction("telegram:student", track["value"])
     service.handle_interaction(interaction)
-    assert "2 reminder" in interaction.replies[-1]["text"]
+    assert "2 reminder" in client.sent[-1]["text"]
+    assert client.sent[-1]["conversation_id"] == "telegram:student"
+    assert interaction.replies == []
 
     worker = ReminderWorker(repository=repository, client=client)
     client.failures_remaining = 1
@@ -218,4 +221,3 @@ def test_unlinked_email_receives_safe_onboarding_instructions(
     )
     service.handle_message(email)
     assert "/start" in email.replies[-1]["text"]
-

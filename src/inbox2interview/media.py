@@ -123,12 +123,22 @@ def compose_notice_content(
     media: list[dict[str, Any]],
     pdf_reader: SafePdfReader,
 ) -> str:
+    body = text.strip() if text and text.strip() else html_to_text(html).strip()
     parts = [
         f"Subject: {subject.strip()}" if subject and subject.strip() else "",
-        text.strip() if text and text.strip() else html_to_text(html).strip(),
+        body,
     ]
     if media:
-        parts.append("PDF attachment:\n" + pdf_reader.extract_media(media))
+        pdf_media = [
+            item
+            for item in media
+            if str(item.get("mime_type") or "").casefold() == "application/pdf"
+            or str(item.get("name") or "").casefold().endswith(".pdf")
+        ]
+        # Email forwards commonly include logos, spreadsheets, and other unrelated
+        # files. V1 extracts readable body/HTML and PDFs, and safely ignores the rest.
+        if pdf_media:
+            parts.append("PDF attachment:\n" + pdf_reader.extract_media(pdf_media))
     content = "\n\n".join(part for part in parts if part).strip()
     if len(content) < 40:
         raise MediaError("The notice does not contain enough readable text")

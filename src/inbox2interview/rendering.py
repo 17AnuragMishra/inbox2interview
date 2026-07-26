@@ -18,6 +18,7 @@ def notice_text(
         EligibilityStatus.MATCHES_KNOWN_RULES: "Matches your known profile",
         EligibilityStatus.INELIGIBLE: "Does not match one or more listed rules",
         EligibilityStatus.NEEDS_PROFILE: "Complete your profile to check eligibility",
+        EligibilityStatus.NEEDS_REVIEW: "Eligibility rules not found — review manually",
     }[decision.status]
     lines = [
         f"{notice.company} — {notice.role}",

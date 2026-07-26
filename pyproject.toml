@@ -40,6 +40,18 @@ packages = ["src/inbox2interview"]
 addopts = "-q --strict-markers"
 testpaths = ["tests"]
 
+[tool.coverage.run]
+source = ["inbox2interview"]
+omit = [
+  "*/demo.py",
+  "*/main.py",
+  "*/usage_report.py",
+]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100

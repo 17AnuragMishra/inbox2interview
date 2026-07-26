@@ -100,37 +100,53 @@ class AgentService:
         message.reply("Inbox2Interview currently accepts placement notices on email and Telegram.")
 
     def handle_interaction(self, interaction: InteractionLike) -> None:
-        if not interaction.conversation_id or not interaction.value:
-            interaction.reply("This action is missing its conversation context.")
+        if not interaction.conversation_id:
+            logger.warning("interaction missing conversation context")
+            return
+        if not interaction.value:
+            self._respond_to_interaction(interaction, "This action is missing its value.")
             return
         user = self.repository.resolve_user_by_conversation(interaction.conversation_id)
         if not user:
-            interaction.reply("Your identity is not linked. Send /start to the Telegram bot.")
+            self._respond_to_interaction(
+                interaction,
+                "Your identity is not linked. Send /start to the Telegram bot.",
+            )
             return
         try:
             action, notice_id = interaction.value.split(":", 1)
         except ValueError:
-            interaction.reply("Unknown action.")
+            self._respond_to_interaction(interaction, "Unknown action.")
             return
         notice = self.repository.get_notice_for_user(notice_id, user.id)
         if not notice:
-            interaction.reply("That placement notice no longer exists.")
+            self._respond_to_interaction(
+                interaction,
+                "That placement notice no longer exists.",
+            )
             return
 
         if action == "confirm":
             try:
                 notice = self.repository.confirm_deadline(notice.id, user.id)
             except LookupError:
-                interaction.reply("There is no deadline to confirm.")
+                self._respond_to_interaction(
+                    interaction,
+                    "There is no deadline to confirm.",
+                )
                 return
             notice = self.repository.set_notice_status(notice.id, user.id, "tracked")
             reminders = self.repository.schedule_reminders(notice.id, user.id)
-            interaction.reply(
-                f"Deadline confirmed and tracked. {len(reminders)} reminder(s) scheduled."
+            self._respond_to_interaction(
+                interaction,
+                f"Deadline confirmed and tracked. {len(reminders)} reminder(s) scheduled.",
             )
         elif action == "track":
             if notice.deadline_at and not notice.deadline_confirmed:
-                interaction.reply("Confirm the extracted deadline before tracking this notice.")
+                self._respond_to_interaction(
+                    interaction,
+                    "Confirm the extracted deadline before tracking this notice.",
+                )
                 return
             notice = self.repository.set_notice_status(notice.id, user.id, "tracked")
             reminders = self.repository.schedule_reminders(notice.id, user.id)
@@ -139,19 +155,41 @@ class AgentService:
                 if notice.deadline_at
                 else "No deadline was available, so no reminders were scheduled."
             )
-            interaction.reply(f"Tracking {notice.company} — {notice.role}. {suffix}")
+            self._respond_to_interaction(
+                interaction,
+                f"Tracking {notice.company} — {notice.role}. {suffix}",
+            )
         elif action in {"applied", "skip"}:
             status = "applied" if action == "applied" else "skipped"
             notice = self.repository.set_notice_status(notice.id, user.id, status)
-            interaction.reply(f"Marked {notice.company} — {notice.role} as {status}.")
+            self._respond_to_interaction(
+                interaction,
+                f"Marked {notice.company} — {notice.role} as {status}.",
+            )
         elif action == "correct":
             self.repository.set_notice_status(notice.id, user.id, "needs_review")
-            interaction.reply(
+            self._respond_to_interaction(
+                interaction,
                 "Send this on Telegram with the corrected ISO timestamp:\n"
-                f"/correct {notice.id} deadline=2026-08-15T18:00:00+05:30"
+                f"/correct {notice.id} deadline=2026-08-15T18:00:00+05:30",
             )
         else:
-            interaction.reply("Unknown action.")
+            self._respond_to_interaction(interaction, "Unknown action.")
+
+    def _respond_to_interaction(
+        self,
+        interaction: InteractionLike,
+        text: str,
+    ) -> None:
+        """A button lives on an outbound card, so send into its conversation.
+
+        Caspian's reply endpoint accepts inbound source messages only. Interaction
+        source cards are outbound messages and must not be passed to reply().
+        """
+        if not interaction.conversation_id:
+            logger.warning("cannot respond to interaction without conversation")
+            return
+        self.client.send_message(interaction.conversation_id, text=text)
 
     def _handle_telegram(self, message: MessageLike, sender: str) -> None:
         user = self.repository.resolve_user(

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import signal
 import sys
+from types import FrameType
 
 from caspian_sdk import CommClient
 
@@ -11,6 +13,7 @@ from inbox2interview.extraction import OpenAICompatibleExtractor
 from inbox2interview.media import SafePdfReader
 from inbox2interview.repository import Repository
 from inbox2interview.service import AgentService
+from inbox2interview.telegram_menu import TelegramMenuError, register_telegram_commands
 from inbox2interview.worker import ReminderWorker
 
 
@@ -25,6 +28,10 @@ def main() -> None:
         level=getattr(logging, settings.log_level, logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    # Polling is intentionally frequent. Keep production logs useful and avoid
+    # recording provider URLs that may contain credentials.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    signal.signal(signal.SIGTERM, _request_shutdown)
     database = Database(settings.database_url)
     database.create_schema()
     repository = Repository(database, default_timezone=settings.app_timezone)
@@ -35,6 +42,11 @@ def main() -> None:
     )
     email = client.connect_email(username=settings.caspian_email_username)
     telegram = client.connect_telegram(bot_token=settings.telegram_bot_token)
+    try:
+        register_telegram_commands(settings.telegram_bot_token)
+        logging.getLogger(__name__).info("Telegram command menu registered")
+    except TelegramMenuError as exc:
+        logging.getLogger(__name__).warning("%s; agent startup will continue", exc)
 
     extractor = OpenAICompatibleExtractor(
         base_url=settings.llm_base_url,
@@ -68,6 +80,10 @@ def main() -> None:
     finally:
         worker.stop()
         client.close()
+
+
+def _request_shutdown(_: int, __: FrameType | None) -> None:
+    raise KeyboardInterrupt
 
 
 if __name__ == "__main__":

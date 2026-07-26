@@ -50,6 +50,7 @@ class EligibilityStatus(StrEnum):
     MATCHES_KNOWN_RULES = "matches_known_rules"
     INELIGIBLE = "ineligible"
     NEEDS_PROFILE = "needs_profile"
+    NEEDS_REVIEW = "needs_review"
 
 
 class EligibilityDecision(BaseModel):
@@ -68,4 +69,3 @@ class StudentProfile(BaseModel):
 class DeliveryResult(BaseModel):
     delivered: bool
     detail: str | None = None
-

@@ -1,5 +1,9 @@
 # Inbox2Interview
 
+[![CI](https://github.com/17AnuragMishra/inbox2interview/actions/workflows/ci.yml/badge.svg)](https://github.com/17AnuragMishra/inbox2interview/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Placement notices arrive by email. Deadlines should reach you where you act.**
 
 Inbox2Interview is a multi-user AI agent for students who miss campus-placement
@@ -12,8 +16,14 @@ notice into a verified, personalized action before the deadline passes.
 
 ## Try it
 
-The hosted Telegram handle and email address will be listed here after deployment.
-Until then, the entire cross-channel flow runs locally without network access:
+The live channel identities are:
+
+- **Telegram:** [`@inbox2interviewbot`](https://t.me/inbox2interviewbot)
+- **Email:** `inbox2interview@agents.trycaspianai.com`
+
+Start on Telegram, add your profile, and forward the first notice with the generated
+link code in its email subject. Reviewers can also run the deterministic network-free
+demo:
 
 ```bash
 uv run --extra dev inbox2interview-demo
@@ -61,7 +71,8 @@ centralized in [`service.py`](src/inbox2interview/service.py).
 ## Setup
 
 Requirements: Python 3.12+, a Caspian API key, a Telegram bot token from BotFather,
-and an OpenAI-compatible model endpoint.
+and an OpenAI-compatible model endpoint. Production uses PostgreSQL; SQLite is
+supported for a direct local run.
 
 ```bash
 git clone https://github.com/17AnuragMishra/inbox2interview.git
@@ -103,6 +114,26 @@ docker compose up --build
 
 The container is a long-running worker; it does not need an inbound public web port
 because Caspian owns channel webhooks and the SDK listens to normalized events.
+
+## Production deployment
+
+The checked-in [`railway.json`](railway.json) builds the Dockerfile as one continuously
+running worker. It deliberately disables deployment overlap: two simultaneous Caspian
+listeners could process the same channel events.
+
+1. Create a Railway service from this GitHub repository.
+2. Add the variables from `.env.example` in Railway's Variables tab.
+3. Set `DATABASE_URL` to a TLS-enabled pooled Neon PostgreSQL connection string.
+4. Use a fixed structured-output model such as `openai/gpt-4.1-mini` through
+   `https://openrouter.ai/api/v1`; `openrouter/free` is useful for demos but its
+   availability is variable.
+5. Keep exactly one service replica. No public domain or inbound port is required.
+6. Deploy and confirm the logs contain `Inbox2Interview is live`, the Caspian email,
+   and Telegram handle.
+
+Secrets are runtime variables and are never referenced by the Dockerfile, committed,
+or included in the image. Neon is the source of durable state; redeploying the worker
+does not lose linked identities, notice status, or reminder delivery state.
 
 ## Student workflow
 
@@ -154,7 +185,7 @@ Default delivery:
 | `/timezone Asia/Kolkata` | Change deadline and digest timezone |
 | `/unlink email\|telegram` | Remove a channel identity |
 | `/delete_me CONFIRM` | Permanently delete the user's data |
-| `help` | Show command help |
+| `/help` | Show command help |
 
 `/correct NOTICE_ID deadline=2026-08-15T18:00:00+05:30` is shown only after the
 **Correct details** action.
@@ -174,8 +205,9 @@ Safety boundaries:
 - Only a bounded source excerpt and structured fields are retained.
 - PDFs are limited to 8 MB, 20 pages, HTTPS/public hosts, and 50,000 extracted
   characters.
-- Encrypted PDFs, scanned image-only PDFs, non-PDF attachments, local URLs, and
-  redirects are rejected.
+- Encrypted PDFs, scanned image-only PDFs, local URLs, and redirects are rejected.
+- Unsupported attachments such as spreadsheets and inline logos are safely ignored
+  when the email still contains readable text/HTML or a supported PDF.
 - Notice deduplication is isolated per user.
 - Reminder rows are atomically claimed, retried three times, and protected against
   stale worker claims after restarts.
@@ -217,10 +249,10 @@ privacy boundaries are explicit; CI runs tests, lint, and type checks.
 
 ### Adoption and usage
 
-The repository includes a zero-network demo and a reviewer-ready live flow. After
-deployment, anonymized counts—not student content—can report linked users, notices
-processed, confirmed deadlines, and status actions. The initial validation target is
-3–5 student testers.
+The repository includes a zero-network demo and a reviewer-ready live flow at
+`@inbox2interviewbot` and `inbox2interview@agents.trycaspianai.com`. Anonymized
+counts—not student content—report linked users, notices processed, confirmed
+deadlines, and status actions. The initial validation target is 3–5 student testers.
 
 Generate that shareable aggregate report with:
 

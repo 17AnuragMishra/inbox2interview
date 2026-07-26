@@ -83,18 +83,27 @@ def evaluate_eligibility(
                 f"Graduation year {profile.graduation_year} is not listed as eligible"
             )
 
+    has_explicit_rules = bool(
+        notice.eligible_branches
+        or notice.minimum_cgpa is not None
+        or notice.backlogs_allowed is not None
+        or notice.graduation_years
+    )
+
     if failures:
         status = EligibilityStatus.INELIGIBLE
         reasons = failures + passes
     elif missing:
         status = EligibilityStatus.NEEDS_PROFILE
         reasons = passes
+    elif not has_explicit_rules:
+        status = EligibilityStatus.NEEDS_REVIEW
+        reasons = ["The notice does not state eligibility rules; review it manually"]
     else:
         status = EligibilityStatus.MATCHES_KNOWN_RULES
-        reasons = passes or ["No explicit eligibility restrictions were found"]
+        reasons = passes
     return EligibilityDecision(
         status=status,
         reasons=reasons,
         missing_profile_fields=sorted(set(missing)),
     )
-

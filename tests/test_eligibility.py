@@ -58,3 +58,16 @@ def test_missing_profile_never_becomes_an_eligibility_guess() -> None:
     assert decision.status == EligibilityStatus.NEEDS_PROFILE
     assert decision.missing_profile_fields == ["active_backlogs", "cgpa", "graduation_year"]
 
+
+def test_notice_without_explicit_rules_requires_manual_review() -> None:
+    decision = evaluate_eligibility(
+        StudentProfile(branch="CSE", cgpa=9, graduation_year=2027, active_backlogs=0),
+        notice(
+            eligible_branches=[],
+            minimum_cgpa=None,
+            backlogs_allowed=None,
+            graduation_years=[],
+        ),
+    )
+    assert decision.status == EligibilityStatus.NEEDS_REVIEW
+    assert "does not state eligibility rules" in decision.reasons[0]

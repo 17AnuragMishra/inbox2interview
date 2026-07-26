@@ -6,7 +6,13 @@ from io import BytesIO
 import pytest
 from pypdf import PdfWriter
 
-from inbox2interview.media import MAX_PDF_BYTES, MediaError, SafePdfReader, html_to_text
+from inbox2interview.media import (
+    MAX_PDF_BYTES,
+    MediaError,
+    SafePdfReader,
+    compose_notice_content,
+    html_to_text,
+)
 
 
 def test_html_to_text_removes_markup() -> None:
@@ -45,3 +51,31 @@ def test_non_pdf_attachment_is_rejected() -> None:
             [{"data": "aGVsbG8=", "mime_type": "image/png", "name": "notice.png"}]
         )
 
+
+def test_readable_email_ignores_inline_image() -> None:
+    content = compose_notice_content(
+        subject="Placement notice",
+        text="This readable placement notice has enough text for grounded extraction.",
+        html=None,
+        media=[{"data": "aGVsbG8=", "mime_type": "image/png", "name": "image001.png"}],
+        pdf_reader=SafePdfReader(),
+    )
+    assert "readable placement notice" in content
+
+
+def test_readable_email_ignores_unsupported_spreadsheet() -> None:
+    content = compose_notice_content(
+        subject="Placement notice",
+        text="This readable placement notice has enough text without its student spreadsheet.",
+        html=None,
+        media=[
+            {
+                "data": "aGVsbG8=",
+                "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "name": "students.xlsx",
+            }
+        ],
+        pdf_reader=SafePdfReader(),
+    )
+    assert "readable placement notice" in content
+    assert "students.xlsx" not in content
