@@ -14,7 +14,7 @@
     "startCommand": "inbox2interview",
     "restartPolicyType": "ALWAYS",
     "restartPolicyMaxRetries": 10,
-    "overlapSeconds": "0",
-    "drainingSeconds": "15"
+    "overlapSeconds": 0,
+    "drainingSeconds": 15
   }
 }
