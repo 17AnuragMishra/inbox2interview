@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Inbox2Interview contributors" }]
 dependencies = [
-  "caspian-sdk>=0.4.1,<1",
+  "caspian-sdk>=0.4.1,<2",
   "httpx>=0.28,<1",
   "pydantic>=2.11,<3",
   "pypdf>=5.7,<7",
